@@ -10,6 +10,8 @@ import { parseDurationToMinutes } from '../utils/duration.js';
 import { uniqueStrings } from '../utils/slug.js';
 import { recipeInputSchema } from '../validation.js';
 import { assertRecipeContentSafety } from '../utils/contentSafety.js';
+import { fetchPublicText } from '../utils/safeFetch.js';
+import { config } from '../config.js';
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -289,24 +291,29 @@ export function buildVerbatimRecipe({ extracted, sourceText, sourceUrl, videoUrl
 }
 
 export async function fetchRecipePage(url) {
-  const response = await fetch(url, {
+  // fetchPublicText refuses private/internal addresses on every hop, caps the
+  // response size, and bounds redirects, so imports cannot be used to reach
+  // services on the network this server runs in.
+  const response = await fetchPublicText(url, {
     headers: {
       Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'User-Agent': 'TL Recipe Core/0.1 recipe importer'
     },
-    signal: AbortSignal.timeout(15000)
+    timeoutMs: 15000,
+    maxBytes: 5 * 1024 * 1024,
+    allowPrivate: config.importAllowPrivateHosts
   });
 
-  if (!response.ok) {
+  if (response.status < 200 || response.status >= 300) {
     throw badRequest(`Could not fetch recipe URL (${response.status})`);
   }
 
-  const contentType = response.headers.get('content-type') || '';
+  const contentType = String(response.headers['content-type'] || '');
   if (!contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
     throw badRequest('The URL did not return an HTML recipe page');
   }
 
-  return response.text();
+  return response.body;
 }
 
 function normalizePhotoUpload(photo, index) {
