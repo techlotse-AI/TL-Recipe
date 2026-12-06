@@ -2,13 +2,31 @@ import { z } from 'zod';
 import { LLM_PROVIDERS, OPENAI_MODEL_OPTIONS } from './llmOptions.js';
 import { SUPPORTED_LANGUAGES, normalizeLanguageCodes } from './categoryOptions.js';
 
+function isHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+// Links are rendered as hrefs, so only web URLs are accepted (no javascript:,
+// data:, file: ...).
+const optionalHttpUrl = z
+  .string()
+  .trim()
+  .optional()
+  .default('')
+  .refine((value) => !value || isHttpUrl(value), 'Must be an http(s) URL');
+
 const optionalUrl = z
   .string()
   .trim()
   .optional()
   .default('')
   .refine(
-    (value) => !value || value.startsWith('data:image/') || z.string().url().safeParse(value).success,
+    (value) => !value || value.startsWith('data:image/') || isHttpUrl(value),
     'Must be a valid URL or image upload'
   );
 
@@ -88,8 +106,8 @@ export const recipeInputSchema = z.object({
     )
     .optional()
     .default({}),
-  sourceUrl: z.string().trim().url().optional().or(z.literal('')).default(''),
-  videoUrl: z.string().trim().url().optional().or(z.literal('')).default(''),
+  sourceUrl: optionalHttpUrl,
+  videoUrl: optionalHttpUrl,
   // Optional on purpose (no default): updates that omit sourcePhotos keep the stored ones.
   sourcePhotos: z.array(sourcePhotoSchema).max(5).optional(),
   // Archived source page text (issue #8). Optional/no default so manual edits that
@@ -118,7 +136,7 @@ export const recipeInputSchema = z.object({
 });
 
 export const importRequestSchema = z.object({
-  url: z.string().trim().url('Enter a valid recipe URL'),
+  url: z.string().trim().url('Enter a valid recipe URL').refine(isHttpUrl, 'Enter an http(s) recipe URL'),
   mode: z.enum(['verbatim', 'ai']),
   createToddlerVersion: z.boolean().optional().default(false),
   translationLanguages: z.array(z.enum(SUPPORTED_LANGUAGES)).optional().default([])

@@ -89,11 +89,14 @@ docker compose up
 | `DATABASE_URL` | Compose PostgreSQL URL | Backend database connection string. |
 | `DATABASE_STARTUP_RETRIES` | `30` | Startup attempts for migrations while PostgreSQL/Docker DNS becomes ready. |
 | `DATABASE_STARTUP_RETRY_MS` | `2000` | Delay between startup database retry attempts in milliseconds. |
-| `APP_SECRET` | development fallback | Encrypts stored API keys. Set this before real use. |
+| `APP_SECRET` | none (required) | Encrypts stored API keys. Must be a random value of at least 16 characters; the app refuses to start in production with a placeholder. |
 | `SEED_SAMPLE_DATA` | `true` | Inserts sample recipes when the database is empty. |
 | `BASIC_AUTH_EMAIL` | `admin@example.com` | Email/username for protected management actions. Change this before real use. |
-| `BASIC_AUTH_PASSWORD` | `change-me` | Password for protected management actions. Change this before real use. |
+| `BASIC_AUTH_PASSWORD` | none (required) | Password for protected management actions. At least 8 characters; the app refuses to start in production with `change-me`. |
 | `BASIC_AUTH_REALM` | `TL Recipe Core` | HTTP Basic Auth realm sent by the backend. |
+| `TRUST_PROXY` | empty | Set to the number of reverse-proxy hops (for example `1`) when running behind a proxy, so the login throttle sees real client addresses. |
+| `IMPORT_ALLOW_PRIVATE_HOSTS` | `false` | URL import refuses private, loopback, and link-local addresses. Set `true` only if you need to import from hosts on your own network. |
+| `ALLOW_INSECURE_DEFAULTS` | `false` | Lets the app start in production with placeholder secrets. Used by `local-compose.yaml` only; never set it on a reachable deployment. |
 | `OPENAI_API_KEY` | empty | Optional server-side OpenAI key. Overrides DB-stored key. |
 | `OPENAI_MODEL` | `gpt-5.4-nano` | Fallback model used for AI recipe normalization. |
 | `OPENAI_IMAGE_MODEL` | `gpt-image-1` | Image model used for toddler helper step illustrations. |
@@ -118,7 +121,7 @@ Photo imports use the same AI-assisted recipe rules. Uploaded PNG, JPEG, or WebP
 
 ## Basic Auth
 
-Recipe list, recipe detail, tag search, health, and version endpoints are public inside the internal deployment. Management actions require HTTP Basic Auth:
+Recipe list, recipe detail, tag search, health, and version endpoints are public inside the internal deployment. Anonymous visitors see the recipe itself; uploaded source photos, the archived source page, and AI usage/cost data are only returned to a signed-in session. Management actions require HTTP Basic Auth:
 
 - Settings and OpenAI key management.
 - URL/photo imports.
@@ -126,7 +129,9 @@ Recipe list, recipe detail, tag search, health, and version endpoints are public
 - Tag creation.
 - Personal backup export and import.
 
-Set `BASIC_AUTH_EMAIL` and `BASIC_AUTH_PASSWORD` in `.env`, then restart the app. The frontend asks for these credentials when a protected action is started, stores the Basic Auth header in session storage for the current browser tab, and sends it only to protected API calls.
+Set `BASIC_AUTH_EMAIL` and `BASIC_AUTH_PASSWORD` in `.env`, then restart the app. The frontend asks for these credentials when a protected action is started, stores the Basic Auth header in session storage for the current browser tab, and sends it with API calls from that tab.
+
+Ten failed logins from one address within 15 minutes lock that address out until the window passes. The app serves plain HTTP: if it is reachable beyond a trusted network, put it behind a TLS-terminating reverse proxy and set `TRUST_PROXY`.
 
 ## Update and Rebuild
 

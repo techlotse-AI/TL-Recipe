@@ -1,5 +1,5 @@
 import express from 'express';
-import { asyncHandler } from '../errors.js';
+import { asyncHandler, notFound } from '../errors.js';
 import { recipeInputSchema, recipeTranslationRequestSchema, shareRequestSchema } from '../validation.js';
 import {
   addRecipeTranslations,
@@ -8,13 +8,23 @@ import {
   disableRecipeShare,
   enableRecipeShare,
   getRecipe,
+  isRecipeId,
   listRecipes,
   setRecipeNutrition,
+  toAnonymousRecipe,
   updateRecipe
 } from '../services/recipeStore.js';
 import { estimateRecipeNutritionWithOpenAi, translateRecipeWithOpenAi } from '../services/aiService.js';
 
 export const recipesRouter = express.Router();
+
+recipesRouter.param('id', (req, res, next, id) => {
+  next(isRecipeId(id) ? undefined : notFound('Recipe not found'));
+});
+
+function forViewer(req, recipe) {
+  return req.isAuthenticated ? recipe : toAnonymousRecipe(recipe);
+}
 
 recipesRouter.get(
   '/',
@@ -22,14 +32,14 @@ recipesRouter.get(
     const tags = req.query.tags ? String(req.query.tags).split(',') : [];
     const categories = req.query.categories ? String(req.query.categories).split(',') : [];
     const recipes = await listRecipes({ search: req.query.search || '', tags, categories });
-    res.json({ recipes });
+    res.json({ recipes: recipes.map((recipe) => forViewer(req, recipe)) });
   })
 );
 
 recipesRouter.get(
   '/:id',
   asyncHandler(async (req, res) => {
-    res.json({ recipe: await getRecipe(req.params.id) });
+    res.json({ recipe: forViewer(req, await getRecipe(req.params.id)) });
   })
 );
 

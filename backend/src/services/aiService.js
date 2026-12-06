@@ -305,7 +305,8 @@ export async function normalizeRecipeWithOpenAi({ sourceUrl, extracted, sourceTe
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(502, 'AI recipe processing failed', body.slice(0, 500));
+    console.error(`OpenAI request failed (${response.status}):`, body.slice(0, 500));
+    throw new ApiError(502, 'AI recipe processing failed');
   }
 
   const data = await response.json();
@@ -401,7 +402,8 @@ export async function normalizeRecipeFromPhotosWithOpenAi({ photos, translationL
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(502, 'AI photo recipe processing failed', body.slice(0, 500));
+    console.error(`OpenAI request failed (${response.status}):`, body.slice(0, 500));
+    throw new ApiError(502, 'AI photo recipe processing failed');
   }
 
   const data = await response.json();
@@ -689,7 +691,8 @@ async function generateJsonWithOpenAi({ systemPrompt, userPrompt, errorMessage }
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(502, errorMessage, body.slice(0, 500));
+    console.error(`OpenAI request failed (${response.status}):`, body.slice(0, 500));
+    throw new ApiError(502, errorMessage);
   }
 
   const data = await response.json();
@@ -731,7 +734,8 @@ async function generateToddlerStepImage({ title, step, apiKey }) {
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(502, 'Toddler step image generation failed', body.slice(0, 500));
+    console.error(`OpenAI request failed (${response.status}):`, body.slice(0, 500));
+    throw new ApiError(502, 'Toddler step image generation failed');
   }
 
   const data = await response.json();
