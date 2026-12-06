@@ -2841,6 +2841,7 @@ export default function App() {
 
   useLayoutEffect(() => {
     configureAuth({
+      peekAuthorizationHeader: () => authHeaderRef.current,
       getAuthorizationHeader: async ({ force = false } = {}) => {
         if (!force && authHeaderRef.current) return authHeaderRef.current;
         return new Promise((resolve) => {

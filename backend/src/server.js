@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { closePool } from './db.js';
 import { runMigrations, seedSampleRecipes } from './migrate.js';
-import { config } from './config.js';
+import { assertSecureConfig, config } from './config.js';
 
 const RETRYABLE_DATABASE_CODES = new Set([
   'EAI_AGAIN',
@@ -49,6 +49,7 @@ async function initializeDatabase() {
 }
 
 async function start() {
+  assertSecureConfig();
   await initializeDatabase();
 
   const app = createApp();

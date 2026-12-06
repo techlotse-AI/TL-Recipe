@@ -9,6 +9,21 @@
 - Toddler helper usability (issue #12): step illustrations now depict the actual ingredient and what happens to the food (e.g. chopped apple going into the bowl, mixing together) instead of a generic child figure, and each ingredient step states the metric amount so a non-reading toddler can see how much to add.
 - Migration 010 adds `video_url` and `source_snapshot` columns.
 
+### Security hardening
+
+- **Breaking:** the app refuses to start in production while `APP_SECRET` or `BASIC_AUTH_PASSWORD` are missing, short, or still a published placeholder (`change-me`, …). `docker-compose.yml` no longer supplies defaults for them — set both in `.env` before upgrading. `local-compose.yaml` opts out via `ALLOW_INSECURE_DEFAULTS` and now binds to `127.0.0.1` only.
+- URL import can no longer be pointed at private, loopback, or link-local addresses (checked on every redirect hop, at connect time), only follows http/https, and caps page size at 5 MB. `IMPORT_ALLOW_PRIVATE_HOSTS=true` restores the old reach.
+- Public recipe browsing no longer returns uploaded source photos, the archived source page, or AI usage/cost data; those need a signed-in session.
+- Failed Basic Auth logins are throttled (10 per 15 minutes per address). New `TRUST_PROXY` setting for deployments behind a reverse proxy.
+- Request bodies are only parsed for authenticated management requests.
+- Added Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers; removed `X-Powered-By`.
+- Recipe source, video, and import URLs must be http(s).
+- OpenAI error responses are logged server-side instead of being returned to the browser or stored in settings.
+- An invalid recipe id returns 404 instead of 500.
+- The container runs as the unprivileged `node` user.
+- Dependencies updated to clear all open advisories (express 5.3.0, zod 4.6.7, vite 8.4.1, pg 8.23.1, and transitive fixes).
+- CI: actions pinned to commit SHAs, workflows run with read-only token permissions, and the image publish workflow runs lint and tests before pushing.
+
 ## v0.8.1
 
 - Added a protein/fat/carbs pie chart to the right of the nutrition block, showing the macronutrient mix by mass with a percentage legend. Rendered as inline SVG (no chart dependency), so it also appears when saving/printing a recipe.

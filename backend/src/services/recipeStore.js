@@ -441,6 +441,20 @@ export async function createTag(name) {
   };
 }
 
+// What an anonymous visitor gets from the public browse endpoints: the recipe
+// itself, without the uploaded source photos, the archived source page, or LLM
+// usage/cost data. Signed-in requests get the full record.
+export function toAnonymousRecipe(recipe) {
+  if (!recipe) return null;
+  return { ...recipe, sourcePhotos: [], sourceSnapshot: '', llmUsage: null };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isRecipeId(value) {
+  return UUID_PATTERN.test(String(value || ''));
+}
+
 // A trimmed, read-only recipe safe to expose on a public share link. It drops
 // pre-conversion "original" values, import/source diagnostics, and LLM usage —
 // just the final ingredient list, method, and picture (issue #4).
