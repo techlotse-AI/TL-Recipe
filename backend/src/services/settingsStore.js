@@ -235,10 +235,16 @@ export async function verifyOpenAiKey({ apiKey, model } = {}) {
     );
 
     if (!response.ok) {
-      const body = await response.text();
+      await response.body?.cancel().catch(() => {});
+      const reason =
+        response.status === 401
+          ? 'OpenAI rejected the API key (401).'
+          : response.status === 404
+            ? 'This key cannot access the selected model (404).'
+            : `OpenAI returned HTTP ${response.status}.`;
       await upsertSetting('openai_key_status', 'invalid', false);
       await upsertSetting('openai_key_checked_at', checkedAt, false);
-      await upsertSetting('openai_key_error', body.slice(0, 240), false);
+      await upsertSetting('openai_key_error', reason, false);
       return getPublicSettings();
     }
 
@@ -249,7 +255,7 @@ export async function verifyOpenAiKey({ apiKey, model } = {}) {
   } catch (error) {
     await upsertSetting('openai_key_status', 'error', false);
     await upsertSetting('openai_key_checked_at', checkedAt, false);
-    await upsertSetting('openai_key_error', error.message.slice(0, 240), false);
+    await upsertSetting('openai_key_error', 'Could not reach OpenAI to verify the key.', false);
     return getPublicSettings();
   }
 }

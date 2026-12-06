@@ -26,5 +26,6 @@ COPY database database
 COPY shared shared
 COPY --from=build /app/frontend/dist frontend/dist
 WORKDIR /app/backend
+USER node
 EXPOSE 8080
 CMD ["node", "src/server.js"]

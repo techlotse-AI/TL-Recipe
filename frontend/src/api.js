@@ -23,6 +23,10 @@ async function request(path, options = {}) {
   if (requiresAuth) {
     authorizationHeader = await getAuthorizationHeader();
     if (!authorizationHeader) throw new AuthRequiredError();
+  } else {
+    // Public reads return the full record (source photos, archive, usage) only
+    // to a signed-in session, so pass along a login we already hold. Never prompts.
+    authorizationHeader = currentAuthorizationHeader() || null;
   }
 
   const send = () =>
@@ -73,8 +77,11 @@ export class AuthRequiredError extends Error {
 let authorizationProvider = async () => null;
 let unauthorizedHandler = () => {};
 
-export function configureAuth({ getAuthorizationHeader: provider, onUnauthorized } = {}) {
+let currentAuthorizationHeader = () => '';
+
+export function configureAuth({ getAuthorizationHeader: provider, peekAuthorizationHeader, onUnauthorized } = {}) {
   authorizationProvider = provider || (async () => null);
+  currentAuthorizationHeader = peekAuthorizationHeader || (() => '');
   unauthorizedHandler = onUnauthorized || (() => {});
 }
 
